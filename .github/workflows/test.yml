@@ -32,7 +32,8 @@ jobs:
             -e PUBLIC_URL=http://127.0.0.1:18787 \
             -e ADMIN_PASSWORD=local-ci-only-admin -e AGENT_SECRET=local-ci-only-agent \
             -v rdc-ci:/app/data rdc-ci
-          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:18787/health
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 2 \
+            --fail --silent --show-error http://127.0.0.1:18787/health
           npm run check:hub -- http://127.0.0.1:18787
           docker exec rdc-ci node -e 'require("fs").accessSync(process.env.DATA_DIR, require("fs").constants.W_OK)'
       - if: always()
