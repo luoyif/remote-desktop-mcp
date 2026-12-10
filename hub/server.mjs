@@ -83,7 +83,7 @@ echo "==> 安装 Remote Desktop MCP 客户端 (rdc)..."
 mkdir -p "$APP_DIR" "$BIN_DIR"
 curl -fsSL "$PUBLIC_URL/install/package.json" -o "$APP_DIR/package.json"
 curl -fsSL "$PUBLIC_URL/install/agent.mjs" -o "$APP_DIR/agent.mjs"
-(cd "$APP_DIR" && npm install --omit=dev --no-audit --no-fund)
+(cd "$APP_DIR" && PUPPETEER_SKIP_DOWNLOAD=true npm install --omit=dev --no-audit --no-fund)
 
 cat > "$BIN_DIR/rdc" <<'EOF'
 #!/usr/bin/env bash
@@ -118,9 +118,15 @@ Invoke-WebRequest -UseBasicParsing "$PublicUrl/install/package.json" -OutFile (J
 Invoke-WebRequest -UseBasicParsing "$PublicUrl/install/agent.mjs" -OutFile (Join-Path $AppDir "agent.mjs")
 
 Push-Location $AppDir
-npm.cmd install --omit=dev --no-audit --no-fund
-if ($LASTEXITCODE -ne 0) { throw "npm install failed ($LASTEXITCODE)" }
-Pop-Location
+$PreviousSkipDownload = $env:PUPPETEER_SKIP_DOWNLOAD
+try {
+  $env:PUPPETEER_SKIP_DOWNLOAD = "true"
+  npm.cmd install --omit=dev --no-audit --no-fund
+  if ($LASTEXITCODE -ne 0) { throw "npm install failed ($LASTEXITCODE)" }
+} finally {
+  $env:PUPPETEER_SKIP_DOWNLOAD = $PreviousSkipDownload
+  Pop-Location
+}
 
 $CmdContent = "@echo off\`r\`nset DEFAULT_HUB_URL=${wsUrl}\`r\`nnode ""$AppDir\\agent.mjs"" %*\`r\`n"
 Set-Content -Path (Join-Path $BinDir "rdc.cmd") -Value $CmdContent -Encoding ASCII
