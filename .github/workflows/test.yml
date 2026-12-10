@@ -1,0 +1,39 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Run the release container
+        run: |
+          docker build -t rdc-ci .
+          docker run -d --name rdc-ci -p 127.0.0.1:18787:8787 \
+            -e PUBLIC_URL=http://127.0.0.1:18787 \
+            -e ADMIN_PASSWORD=local-ci-only-admin -e AGENT_SECRET=local-ci-only-agent \
+            -v rdc-ci:/app/data rdc-ci
+          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:18787/health
+          npm run check:hub -- http://127.0.0.1:18787
+          docker exec rdc-ci node -e 'require("fs").accessSync(process.env.DATA_DIR, require("fs").constants.W_OK)'
+      - if: always()
+        run: docker logs rdc-ci

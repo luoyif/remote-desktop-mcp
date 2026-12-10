@@ -1,0 +1,11 @@
+# Secrets & credentials
+account/
+.env
+.env.*
+!.env.example
+data/
+
+# Dependencies & logs
+node_modules/
+*.log
+.DS_Store

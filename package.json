@@ -1,0 +1,18 @@
+{
+  "name": "remote-desktop-mcp",
+  "version": "1.0.0",
+  "description": "Self-hosted MCP Hub and macOS/Windows agent for your own computers",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "hub": "node hub/server.mjs",
+    "agent": "node agent/agent.mjs",
+    "test": "node --test test/e2e.test.mjs",
+    "check:hub": "node scripts/check-hub.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
